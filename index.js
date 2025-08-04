@@ -1,10 +1,12 @@
 const TradingStrategy = require('./services/tradingStrategy');
 const config = require('./config');
+const http = require('http');
 
 class EMA5AlertSystem {
   constructor() {
     this.strategy = new TradingStrategy();
     this.setupGracefulShutdown();
+    this.setupHealthCheck();
   }
 
   /**
@@ -13,9 +15,11 @@ class EMA5AlertSystem {
   async start() {
     try {
       console.log('🚀 Starting EMA5 Alert System...');
+      console.log('Environment:', process.env.NODE_ENV || 'development');
       console.log('Configuration:', {
         instrument: config.trading.instrumentKey,
         timeframe: config.trading.timeframe,
+        strategyTimeframe: config.trading.strategyTimeframe,
         emaPeriod: config.trading.emaPeriod,
         alertCooldown: config.trading.alertCooldownMinutes + ' minutes'
       });
@@ -23,7 +27,9 @@ class EMA5AlertSystem {
       await this.strategy.start();
       
       console.log('✅ EMA5 Alert System is running!');
-      console.log('Press Ctrl+C to stop the system');
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Press Ctrl+C to stop the system');
+      }
       
     } catch (error) {
       console.error('❌ Error starting system:', error.message);
@@ -38,6 +44,12 @@ class EMA5AlertSystem {
     try {
       console.log('🛑 Stopping EMA5 Alert System...');
       await this.strategy.stop();
+      
+      if (this.healthServer) {
+        this.healthServer.close();
+        console.log('🌐 Health check server stopped');
+      }
+      
       console.log('✅ System stopped successfully');
     } catch (error) {
       console.error('❌ Error stopping system:', error.message);
@@ -58,6 +70,37 @@ class EMA5AlertSystem {
         emaPeriod: config.trading.emaPeriod
       }
     };
+  }
+
+  /**
+   * Setup health check endpoint for Render
+   */
+  setupHealthCheck() {
+    if (process.env.NODE_ENV === 'production') {
+      const port = process.env.PORT || 10000;
+      
+      const server = http.createServer((req, res) => {
+        if (req.url === '/health' || req.url === '/') {
+          const status = this.getStatus();
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            status: 'healthy',
+            timestamp: new Date().toISOString(),
+            system: status,
+            message: 'EMA5 Alert System is running'
+          }));
+        } else {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('Not Found');
+        }
+      });
+
+      server.listen(port, () => {
+        console.log(`🌐 Health check server running on port ${port}`);
+      });
+
+      this.healthServer = server;
+    }
   }
 
   /**

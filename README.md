@@ -46,6 +46,29 @@ This system monitors Nifty 50 using **5-minute candles** (converted from 1-minut
    npm start
    ```
 
+## 🌐 Production Deployment
+
+### Deploy on Render (Recommended)
+
+For 24/7 operation, deploy to Render cloud platform:
+
+1. **Switch to production branch**: `git checkout production`
+2. **Follow the deployment guide**: See [RENDER_DEPLOY.md](RENDER_DEPLOY.md)
+3. **Configure environment variables** in Render dashboard
+4. **Deploy and monitor** through Render dashboard
+
+**Benefits of Render deployment:**
+- ✅ 24/7 operation during market hours
+- ✅ Automatic restarts if system crashes  
+- ✅ Health monitoring and logging
+- ✅ No need to keep your computer on
+- ✅ Reliable cloud infrastructure
+
+### Local Development vs Production
+
+- **Local**: Use for testing and development
+- **Production**: Use Render for live trading alerts
+
 ## ⚙️ Configuration
 
 Create a `.env` file in the project root with your credentials:
